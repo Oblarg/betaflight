@@ -1794,6 +1794,8 @@ static bool blackboxWriteSysinfo(void)
         BLACKBOX_PRINT_HEADER_LINE(PARAM_NAME_WHIPPYFLIGHT_VBAT_LPF_HZ, "%d", whippyflightConfig()->vbat_lpf_hz);
         BLACKBOX_PRINT_HEADER_LINE(PARAM_NAME_WHIPPYFLIGHT_BRAKE_MARGIN, "%d", whippyflightConfig()->brake_margin);
         BLACKBOX_PRINT_HEADER_LINE(PARAM_NAME_WHIPPYFLIGHT_SCHEDULE_EVERY_TICK, "%d", whippyflightConfig()->schedule_every_tick);
+        BLACKBOX_PRINT_HEADER_LINE(PARAM_NAME_WHIPPYFLIGHT_FULL_STICK_CELL_VOLTAGE, "%d", whippyflightConfig()->full_stick_cell_voltage);
+        BLACKBOX_PRINT_HEADER_LINE(PARAM_NAME_WHIPPYFLIGHT_THROTTLE_RESPONSE_MS, "%d", whippyflightConfig()->throttle_response_ms);
 #endif
 #if defined(USE_ACC)
         BLACKBOX_PRINT_HEADER_LINE(PARAM_NAME_ACC_LPF_HZ, "%d",        (int)(accelerometerConfig()->acc_lpf_hz * 100.0f));

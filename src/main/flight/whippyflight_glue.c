@@ -34,6 +34,7 @@
 #include "drivers/sdcard.h"
 #include "drivers/time.h"
 
+#include "fc/controlrate_profile.h"
 #include "fc/core.h"
 #include "fc/rc.h"
 #include "fc/rc_controls.h"
@@ -113,6 +114,20 @@ static void getAccelG(float out[3])
 // ---------------------------------------------------------------------------
 
 static const wf_bf_telemetry_t *lastTelemetry;
+
+// throttle_limit_type/percent, which BF applies in the mixer.
+static float limitThrottle(float throttle)
+{
+    const float limit = currentControlRateProfile->throttle_limit_percent / 100.0f;
+    switch (currentControlRateProfile->throttle_limit_type) {
+    case THROTTLE_LIMIT_TYPE_SCALE:
+        return throttle * limit;
+    case THROTTLE_LIMIT_TYPE_CLIP:
+        return MIN(throttle, limit);
+    default:
+        return throttle;
+    }
+}
 
 #if defined(USE_SERIALRX_CRSF)
 // Whether the stick setpoint is fed from CRSF's frame queue, so no frame
@@ -229,8 +244,10 @@ void whippyflightPidAndMotorUpdate(timeUs_t currentTimeUs)
     whippyflight_set_brake_margin(whippyflightConfig()->brake_margin);
     whippyflight_set_dropout_ramp(whippyflightConfig()->dropout_ramp_ms);
     whippyflight_set_schedule_every_tick(whippyflightConfig()->schedule_every_tick);
+    whippyflight_set_full_stick_voltage(getBatteryCellCount() * whippyflightConfig()->full_stick_cell_voltage);
+    whippyflight_set_throttle_response(whippyflightConfig()->throttle_response_ms);
     whippyflight_set_effort_trace(debugMode == DEBUG_WHIPPYFLIGHT);
-    const wf_control_output_t output = whippyflight_update(&sensors, rcCommand[THROTTLE], currentTimeUs);
+    const wf_control_output_t output = whippyflight_update(&sensors, limitThrottle(rcCommand[THROTTLE]), currentTimeUs);
 
     // -----------------------------------------------------------------------
     // 4. Convert duty cycle [0,1] → motor[] in DShot protocol range.

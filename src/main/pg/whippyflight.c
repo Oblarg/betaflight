@@ -40,6 +40,8 @@ PG_RESET_TEMPLATE(whippyflightConfig_t, whippyflightConfig,
     .vbat_lpf_hz = 20,
     .brake_margin = 0,
     .schedule_every_tick = 0,
+    .full_stick_cell_voltage = 370,
+    .throttle_response_ms = 0,
 );
 
 #endif // USE_WHIPPYFLIGHT

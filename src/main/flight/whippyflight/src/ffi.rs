@@ -215,6 +215,27 @@ pub unsafe extern "C" fn whippyflight_set_min_battery(floor: CentiVolt) {
     unsafe { controller_mut() }.set_min_battery(rescale_f32(floor));
 }
 
+/// Set the steady-state motor voltage full stick holds
+/// (`whippyflight_full_stick_cell_voltage` × cells); 0 is the battery
+/// reading.
+///
+/// # Safety
+/// BF's main loop only (see the module docs).
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn whippyflight_set_full_stick_voltage(volts: CentiVolt) {
+    unsafe { controller_mut() }.set_full_stick_voltage(rescale_f32(volts));
+}
+
+/// Set the time constant the motors follow a throttle step with
+/// (`whippyflight_throttle_response_ms`); 0 leaves them their own.
+///
+/// # Safety
+/// BF's main loop only (see the module docs).
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn whippyflight_set_throttle_response(tau: Millis) {
+    unsafe { controller_mut() }.set_throttle_response(rescale_f32(tau));
+}
+
 /// Set the cutoff of the low-pass on reported motor speeds
 /// (`whippyflight_rpm_lpf_hz`), Hz; 0 turns it off.
 ///

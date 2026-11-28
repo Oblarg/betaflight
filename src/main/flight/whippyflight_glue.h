@@ -111,6 +111,12 @@ extern void whippyflight_set_min_speed(float idle_rps);
 // Lowest battery voltage the controller compensates for, 0.01 V; 0 is none.
 extern void whippyflight_set_min_battery(float floor_cv);
 
+// Steady-state motor voltage full stick holds, 0.01 V; 0 is the battery reading.
+extern void whippyflight_set_full_stick_voltage(float volts_cv);
+
+// Time constant the motors follow a throttle step with, ms; 0 is their own.
+extern void whippyflight_set_throttle_response(float tau_ms);
+
 // Cutoff of the low-pass on reported motor speeds, Hz; 0 is off.
 extern void whippyflight_set_motor_lpf(float cutoff_hz);
 

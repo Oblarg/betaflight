@@ -33,6 +33,7 @@
 // FAST_VOLTAGE_TASK_FREQ_HZ under WhippyFlight.
 #define WHIPPYFLIGHT_VBAT_LPF_HZ_MAX 100
 #define WHIPPYFLIGHT_BRAKE_MARGIN_MAX 90
+#define WHIPPYFLIGHT_THROTTLE_RESPONSE_MS_MAX 100
 
 typedef struct whippyflightConfig_s {
     // Cutoff of the WhippyFlight controller's low-pass on reported motor
@@ -73,6 +74,14 @@ typedef struct whippyflightConfig_s {
     // loops; for MCUs with the time to at their loop rate.  0 must stay the
     // default: configs saved before this field read it from padding.
     uint8_t schedule_every_tick;
+    // Steady-state motor voltage per cell, 0.01 V, that full stick holds;
+    // the stick holds that share of it whatever the pack reads, so thrust
+    // per stick stays put as it sags, and the top of the stick saturates
+    // while the pack is below it.  0 is the battery reading.
+    uint16_t full_stick_cell_voltage;
+    // Time constant, ms, the motors' speed follows a throttle step with,
+    // driven through the motor model; 0 leaves them their own response.
+    uint8_t throttle_response_ms;
 } whippyflightConfig_t;
 
 PG_DECLARE(whippyflightConfig_t, whippyflightConfig);
