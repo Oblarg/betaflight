@@ -132,7 +132,8 @@ static float limitThrottle(float throttle)
 #if defined(USE_SERIALRX_CRSF)
 // Whether the stick setpoint is fed from CRSF's frame queue, so no frame
 // waits on the RX task.  Not while BF rewrites the sticks between frame and
-// setpoint: failsafe, MSP override, autopilot yaw, the camera-angle mix.
+// setpoint: failsafe, MSP override, autopilot yaw, the camera-angle mix, and
+// 3D mode, whose throttle mapping only rcCommand has.
 static bool stickFramesDirect(void)
 {
     return rxRuntimeState.rxProvider == RX_PROVIDER_SERIAL
@@ -143,11 +144,13 @@ static bool stickFramesDirect(void)
         && !(rxConfig()->msp_override_channels_mask && IS_RC_MODE_ACTIVE(BOXMSPOVERRIDE))
 #endif
         && !autopilotYawControlActive()
+        && !featureIsEnabled(FEATURE_3D)
         && !(rxConfig()->fpvCamAngleDegrees && IS_RC_MODE_ACTIVE(BOXFPVANGLEMIX) && !FLIGHT_MODE(HEADFREE_MODE));
 }
 
-// A queued frame's raw rate setpoint; false when a stick channel is invalid.
-static bool stickFrameSetpoint(const float channelsUs[CRSF_MAX_CHANNEL], float rate[3])
+// A queued frame's raw rate setpoint and throttle; false when a stick
+// channel is invalid.
+static bool stickFrameSetpoint(const float channelsUs[CRSF_MAX_CHANNEL], float rate[3], float *throttle)
 {
     for (int axis = FD_ROLL; axis <= FD_YAW; axis++) {
         float channel;
@@ -156,6 +159,11 @@ static bool stickFrameSetpoint(const float channelsUs[CRSF_MAX_CHANNEL], float r
         }
         rate[axis] = rcStickSetpoint(axis, channel);
     }
+    float channel;
+    if (!rxStickChannelNorm(THROTTLE, channelsUs[rxConfig()->rcmap[THROTTLE]], &channel)) {
+        return false;
+    }
+    *throttle = limitThrottle(rcThrottleCommand(channel));
     return true;
 }
 #endif
@@ -204,8 +212,8 @@ void whippyflightPidAndMotorUpdate(timeUs_t currentTimeUs)
     };
     getAccelG(sensors.accel_g);
 
-    // The controller reconstructs the rate setpoint from raw RX frames itself,
-    // so BF's rc_smoothing output is not used here.
+    // The controller reconstructs the rate setpoint and throttle from raw RX
+    // frames itself, so BF's rc_smoothing output is not used here.
     static uint32_t lastRcFrameCount;
     const uint32_t rcFrameCount = getRcFrameCount();
     const bool rcFrameNew = rcFrameCount != lastRcFrameCount;
@@ -217,8 +225,9 @@ void whippyflightPidAndMotorUpdate(timeUs_t currentTimeUs)
     timeUs_t frameTimeUs;
     while (crsfPopRcFrame(channelsUs, &frameTimeUs)) {
         float rate[3];
-        if (direct && stickFrameSetpoint(channelsUs, rate)) {
-            whippyflight_setpoint_packet(rate, frameTimeUs, getCurrentRxRateHz());
+        float throttle;
+        if (direct && stickFrameSetpoint(channelsUs, rate, &throttle)) {
+            whippyflight_setpoint_packet(rate, throttle, frameTimeUs, getCurrentRxRateHz());
         }
     }
 #endif
@@ -228,7 +237,7 @@ void whippyflightPidAndMotorUpdate(timeUs_t currentTimeUs)
             getRawSetpoint(FD_PITCH),
             getRawSetpoint(FD_YAW),
         };
-        whippyflight_setpoint_packet(rawRate, getRcFrameTimeUs(), getCurrentRxRateHz());
+        whippyflight_setpoint_packet(rawRate, limitThrottle(getRawThrottle()), getRcFrameTimeUs(), getCurrentRxRateHz());
     }
 
     // -----------------------------------------------------------------------
@@ -247,7 +256,7 @@ void whippyflightPidAndMotorUpdate(timeUs_t currentTimeUs)
     whippyflight_set_full_stick_voltage(getBatteryCellCount() * whippyflightConfig()->full_stick_cell_voltage);
     whippyflight_set_throttle_response(whippyflightConfig()->throttle_response_ms);
     whippyflight_set_effort_trace(debugMode == DEBUG_WHIPPYFLIGHT);
-    const wf_control_output_t output = whippyflight_update(&sensors, limitThrottle(rcCommand[THROTTLE]), currentTimeUs);
+    const wf_control_output_t output = whippyflight_update(&sensors, currentTimeUs);
 
     // -----------------------------------------------------------------------
     // 4. Convert duty cycle [0,1] → motor[] in DShot protocol range.

@@ -90,14 +90,14 @@ extern wf_gain_load_result_t whippyflight_init(
     const uint8_t *gains_buf, uint32_t gains_len,
     uint8_t mixer_mode, bool yaw_motors_reversed);
 
-// One RX frame: raw rate setpoint (deg/s, [roll, pitch, yaw]), its arrival
-// time on the micros() clock, and the current RX rate in Hz.
+// One RX frame: raw rate setpoint (deg/s, [roll, pitch, yaw]), throttle in
+// [0, 1], its arrival time on the micros() clock, and the current RX rate in Hz.
 extern void whippyflight_setpoint_packet(
-    const float rate_dps[3], uint32_t time_us, float rx_rate_hz);
+    const float rate_dps[3], float throttle, uint32_t time_us, float rx_rate_hz);
 
-// throttle in [0, 1]; now_us on the same clock as the packet timestamps.
+// now_us on the same clock as the packet timestamps.
 extern wf_control_output_t whippyflight_update(
-    const wf_sensor_data_t *sensors, float throttle, uint32_t now_us);
+    const wf_sensor_data_t *sensors, uint32_t now_us);
 
 extern void whippyflight_reset(void);
 

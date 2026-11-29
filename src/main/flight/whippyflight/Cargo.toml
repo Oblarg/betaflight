@@ -13,7 +13,7 @@ crate-type = ["staticlib", "lib"]
 
 [dependencies]
 # The firmware-agnostic controller.
-whippyflight-control = "0.2.1"
+whippyflight-control = "0.2.2"
 whippyunits = { version = "0.3.5", default-features = false }
 bytemuck = { version = "1", default-features = false }
 

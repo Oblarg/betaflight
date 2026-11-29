@@ -44,6 +44,7 @@ typedef struct feedforwardData_s {
 void processRcCommand(void);
 float getSetpointRate(int axis);
 float getRawSetpoint(int axis);
+float getRawThrottle(void);
 uint32_t getRcFrameCount(void);
 timeUs_t getRcFrameTimeUs(void);
 float getRcDeflection(int axis);
@@ -64,5 +65,6 @@ void updateRcRefreshRate(timeUs_t currentTimeUs, bool rxReceivingSignal);
 // The raw rate setpoint, deg/s, a roll, pitch or yaw channel (normalized as
 // rcData) commands: rawSetpoint without the autopilot or camera-angle mix.
 float rcStickSetpoint(int axis, float channel);
+float rcThrottleCommand(float channel);
 float getCurrentRxRateHz(void);
 bool getRxRateValid(void);

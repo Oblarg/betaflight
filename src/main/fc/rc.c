@@ -131,6 +131,14 @@ float getRawSetpoint(int axis)
     return rawSetpoint[axis];
 }
 
+static float rawThrottle;
+
+// rcCommand[THROTTLE] before rc_smoothing, updated once per RX frame.
+float getRawThrottle(void)
+{
+    return rawThrottle;
+}
+
 static uint32_t rcFrameCount;    // increments when rawSetpoint takes a new frame
 static timeUs_t rcFrameTimeUs;   // arrival time of the latest frame
 
@@ -723,6 +731,17 @@ float rcStickSetpoint(int axis, float channel)
     return constrainf(applyRates(axis, rcCommandf, fabsf(rcCommandf)), -limit, limit);
 }
 
+// The throttle channel, normalized as rcData, as rcCommand[THROTTLE] outside 3D mode.
+float rcThrottleCommand(float channel)
+{
+    const float mincheck = rcUsToNorm(rxConfig()->mincheck);
+    float throttle = (constrainf(channel, mincheck, NORMALISED_RANGE_MAX) - mincheck) / (NORMALISED_RANGE_MAX - mincheck);
+    if (getLowVoltageCutoff()->enabled) {
+        throttle *= getLowVoltageCutoff()->percentage / 100.0f;
+    }
+    return rcLookupThrottle(throttle);
+}
+
 FAST_CODE_NOINLINE void updateRcCommands(void)
 {
     isRxDataNew = true;
@@ -731,19 +750,15 @@ FAST_CODE_NOINLINE void updateRcCommands(void)
         rcCommand[axis] = rcCommandFromChannel(axis, rcGetChannel(axis));
     }
 
-    float throttle;
     if (featureIsEnabled(FEATURE_3D)) {
-        throttle = (constrainf(rcGetChannel(THROTTLE), NORMALISED_RANGE_MIN, NORMALISED_RANGE_MAX) - NORMALISED_RANGE_MIN) / NORMALISED_RANGE;
+        float throttle = (constrainf(rcGetChannel(THROTTLE), NORMALISED_RANGE_MIN, NORMALISED_RANGE_MAX) - NORMALISED_RANGE_MIN) / NORMALISED_RANGE;
+        if (getLowVoltageCutoff()->enabled) {
+            throttle *= getLowVoltageCutoff()->percentage / 100.0f;
+        }
+        rcCommand[THROTTLE] = rcLookupThrottle(throttle);
     } else {
-        const float mincheck = rcUsToNorm(rxConfig()->mincheck);
-        throttle = (constrainf(rcGetChannel(THROTTLE), mincheck, NORMALISED_RANGE_MAX) - mincheck) / (NORMALISED_RANGE_MAX - mincheck);
+        rcCommand[THROTTLE] = rcThrottleCommand(rcGetChannel(THROTTLE));
     }
-
-    if (getLowVoltageCutoff()->enabled) {
-        throttle *= getLowVoltageCutoff()->percentage / 100.0f;
-    }
-
-    rcCommand[THROTTLE] = rcLookupThrottle(throttle);
 
     if (featureIsEnabled(FEATURE_3D) && !failsafeIsActive()) {
         const float midThrottle = rcUsToThrottle(rxConfig()->midrc);
@@ -761,6 +776,7 @@ FAST_CODE_NOINLINE void updateRcCommands(void)
             }
         }
     }
+    rawThrottle = rcCommand[THROTTLE];
     if (FLIGHT_MODE(HEADFREE_MODE)) {
         static vector3_t rcCommandBuff;
 

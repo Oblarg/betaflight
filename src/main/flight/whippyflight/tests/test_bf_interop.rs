@@ -504,8 +504,22 @@ fn ffi_checks_layout_and_speaks_bf_axes() {
         accel_g: [0.0, 0.0, 1.0],
         motor_poles: POLES,
     };
-    unsafe { whippyflight_update(&sensors, 0.5, Micros::new(1000)) };
+    unsafe { whippyflight_update(&sensors, Micros::new(1000)) };
     let telemetry = unsafe { &*whippyflight_telemetry() };
     let p = telemetry.pid_p.map(|x| value!(x, 0.1 * deg / s, f32));
     assert!(p[0].abs() < 1.0 && (p[1] + 3600.0).abs() < 1.0 && p[2].abs() < 1.0, "{p:?}");
+
+    // The throttle rides in on the RX packets.
+    let level = BfSensorData { gyro: [0.0; 3].map(DegPerSec::new), ..sensors };
+    let mean_duty = |now| {
+        let out = unsafe { whippyflight_update(&level, Micros::new(now)) };
+        out.motor_duty.iter().sum::<f32>() / 4.0
+    };
+    let idle = mean_duty(2000);
+    let centred = [0.0; 3].map(DegPerSec::new);
+    for i in 0..10 {
+        unsafe { whippyflight_setpoint_packet(centred.as_ptr(), 0.8, Micros::new(4000 + 2000 * i), Hertz::new(500.0)) };
+    }
+    let flying = mean_duty(23000);
+    assert!(flying > idle + 0.3, "idle {idle}, flying {flying}");
 }

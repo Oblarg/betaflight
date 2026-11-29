@@ -149,22 +149,24 @@ pub unsafe extern "C" fn whippyflight_unload() {
 }
 
 /// Feed one RX packet to the setpoint estimator, through the dropout ramp:
-/// the raw (unsmoothed) rate setpoint [roll, pitch, yaw], FLU, the packet's
-/// arrival time, and the current RX rate estimate (`getCurrentRxRateHz`).
+/// the raw (unsmoothed) rate setpoint [roll, pitch, yaw], FLU, the throttle
+/// (0..1, after BF's throttle curve and limit), the packet's arrival time,
+/// and the current RX rate estimate (`getCurrentRxRateHz`).
 ///
 /// # Safety
 /// BF's main loop only (see the module docs); `rate` points at 3 floats.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn whippyflight_setpoint_packet(
     rate: *const DegPerSec,
+    throttle: f32,
     time_us: Micros,
     rx_rate: Hertz,
 ) {
     let rate = unsafe { core::slice::from_raw_parts(rate, 3) };
     let rate = flu_frd([rate[0], rate[1], rate[2]].map(rescale_f32));
     let period = 1.0 / rx_rate;
-    let rate = unsafe { DROPOUT.get_mut() }.packet(rate, time_us, period);
-    unsafe { SETPOINT.get_mut() }.packet(rate, time_us, period);
+    let (rate, throttle) = unsafe { DROPOUT.get_mut() }.packet_with_throttle(rate, throttle, time_us, period);
+    unsafe { SETPOINT.get_mut() }.packet_with_throttle(rate, throttle, time_us, period);
 }
 
 /// Run one control loop iteration.  Called from BF's main loop at the PID
@@ -177,7 +179,6 @@ pub unsafe extern "C" fn whippyflight_setpoint_packet(
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn whippyflight_update(
     sensors: *const BfSensorData,
-    throttle: f32,
     now_us: Micros,
 ) -> ControlOutput {
     let sensors = &unsafe { &*sensors }.to_sensor_data();
@@ -187,6 +188,7 @@ pub unsafe extern "C" fn whippyflight_update(
     let dt = gains.header.dt;
     let setpoint = unsafe { SETPOINT.get_mut() };
     let (rate_rps, target) = setpoint.tick(now_us, dt);
+    let throttle = setpoint.throttle();
     let out = ctrl.update_with_target(sensors, &SetpointData { rate_rps, throttle }, target, gains);
     setpoint.condition(ctrl.reachable_target());
     out
