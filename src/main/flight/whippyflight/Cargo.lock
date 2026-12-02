@@ -357,6 +357,8 @@ dependencies = [
 [[package]]
 name = "whippyflight-control"
 version = "0.2.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "97fb2dfa0f3c19f3b728863f18967d602a0f23124db83d922cc420f4e5196efd"
 dependencies = [
  "bytemuck",
  "libm",

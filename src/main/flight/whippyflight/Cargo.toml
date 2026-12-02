@@ -27,9 +27,6 @@ std = ["whippyflight-control/std", "whippyunits/std", "airframe-drag"]
 # See whippyflight-control's feature of the same name.
 airframe-drag = ["whippyflight-control/airframe-drag"]
 
-[patch.crates-io]
-whippyflight-control = { path = "../../../../../whippyflight/crates/whippyflight-control" }
-
 [profile.release]
 opt-level = 3
 lto = true
